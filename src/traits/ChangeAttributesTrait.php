@@ -13,8 +13,13 @@ trait ChangeAttributesTrait
     /** @var array<mixed> */
     private array $oldData = [];
 
+    private bool $isDataLoaded = false;
+
+    abstract protected function readData(): void;
+
     public function isAttributeChanged(string $name, bool $identical = true): bool
     {
+        $this->loadData();
         if (isset($this->data[$name], $this->oldData[$name])) {
             if ($identical) {
                 return $this->data[$name] !== $this->oldData[$name];
@@ -26,6 +31,7 @@ trait ChangeAttributesTrait
 
     public function getOldAttribute(string $name): mixed
     {
+        $this->loadData();
         return $this->oldData[$name] ?? null;
     }
 
@@ -36,6 +42,18 @@ trait ChangeAttributesTrait
      */
     public function setOldAttribute(string $name, mixed $value): void
     {
+        $this->loadData();
         $this->oldData[$name] = $value;
+    }
+
+    public function loadData(): void
+    {
+        if ($this->isDataLoaded) {
+            return;
+        }
+        $this->isDataLoaded = true;
+        if ($this->owner->getIsNewRecord() === false) {
+            $this->readData();
+        }
     }
 }

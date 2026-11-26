@@ -2,6 +2,7 @@
 
 namespace lav45\behaviors\tests\units;
 
+use lav45\behaviors\tests\models\Company;
 use lav45\behaviors\tests\models\News;
 use PHPUnit\Framework\TestCase;
 
@@ -77,5 +78,28 @@ class SerializeProxyBehaviorTest extends TestCase
 
         $this->assertEquals($model->tags, ['new tag']);
         $this->assertEquals($model->options, null);
+    }
+
+    public function testEagerLoadedRelationUsesProxyForeignKey(): void
+    {
+        $company = new Company();
+        $company->name = 'Proxy';
+        $this->assertTrue($company->save(false));
+
+        $model = new News();
+        $model->parent_company_id = $company->id;
+        $this->assertTrue($model->save(false));
+
+        $model = News::find()
+            ->where(['id' => $model->id])
+            ->with('parentCompany')
+            ->one();
+
+        $this->assertNotNull($model);
+        $this->assertSame($company->id, $model->parent_company_id);
+        $this->assertNotNull($model->parentCompany);
+        $this->assertSame($company->id, $model->parentCompany->id);
+
+        $company->delete();
     }
 }

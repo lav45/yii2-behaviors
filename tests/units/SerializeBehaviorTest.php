@@ -2,6 +2,7 @@
 
 namespace lav45\behaviors\tests\units;
 
+use lav45\behaviors\tests\models\Company;
 use lav45\behaviors\tests\models\News;
 use PHPUnit\Framework\TestCase;
 use yii\db\AfterSaveEvent;
@@ -152,6 +153,29 @@ class SerializeBehaviorTest extends TestCase
         $this->assertNotNull($model);
         $this->assertNull($model->is_active);
         $this->assertNull($model->getOldAttribute('is_active'));
+    }
+
+    public function testEagerLoadedRelationUsesSerializedForeignKey(): void
+    {
+        $company = new Company();
+        $company->name = 'Serialized';
+        $this->assertTrue($company->save(false));
+
+        $model = new News();
+        $model->company_id = $company->id;
+        $this->assertTrue($model->save(false));
+
+        $model = News::find()
+            ->where(['id' => $model->id])
+            ->with('company')
+            ->one();
+
+        $this->assertNotNull($model);
+        $this->assertSame($company->id, $model->company_id);
+        $this->assertNotNull($model->company);
+        $this->assertSame($company->id, $model->company->id);
+
+        $company->delete();
     }
 
     public function testIsset(): void

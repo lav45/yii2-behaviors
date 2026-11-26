@@ -37,7 +37,7 @@ class SerializeProxyBehavior extends AttributeBehavior implements AttributeChang
         ];
     }
 
-    public function loadData(): void
+    protected function readData(): void
     {
         foreach ($this->attributes as $target => $storage) {
             $this->data[$target] = $this->decodeData($this->owner[$storage]);
@@ -47,6 +47,7 @@ class SerializeProxyBehavior extends AttributeBehavior implements AttributeChang
 
     public function saveData(): void
     {
+        $this->loadData();
         foreach ($this->attributes as $target => $storage) {
             if (\array_key_exists($target, $this->data)) {
                 $this->oldData[$target] = $this->data[$target];
@@ -57,11 +58,13 @@ class SerializeProxyBehavior extends AttributeBehavior implements AttributeChang
 
     public function getAttribute(string $name): mixed
     {
+        $this->loadData();
         return $this->data[$name] ?? null;
     }
 
     public function setAttribute(string $name, mixed $value): void
     {
+        $this->loadData();
         $this->data[$name] = $value;
     }
 }

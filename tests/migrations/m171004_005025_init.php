@@ -14,6 +14,7 @@ class m171004_005025_init extends Migration
             '_data' => $this->text(),
             '_tags' => $this->text(),
             '_options' => $this->text(),
+            '_parent_company_id' => $this->text(),
         ]);
 
         // PushBehavior

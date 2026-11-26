@@ -6,6 +6,7 @@ use lav45\behaviors\SerializeBehavior;
 use lav45\behaviors\SerializeProxyBehavior;
 use lav45\behaviors\VirtualAttributesTrait;
 use yii\behaviors\AttributeBehavior;
+use yii\db\ActiveQuery;
 use yii\db\ActiveRecord;
 
 /**
@@ -17,6 +18,7 @@ use yii\db\ActiveRecord;
  * @property string $_data
  * @property string $_tags
  * @property string $_options
+ * @property string $_parent_company_id
  *
  * Virtual attributes
  * ---------------------------
@@ -26,9 +28,14 @@ use yii\db\ActiveRecord;
  * @property bool|int|null $is_active
  * @property int $defaultValue
  * @property int $defaultFunc
+ * @property int|null $company_id
  *
  * @property list<string>|null $tags
  * @property array<string, string>|null $options
+ * @property int|null $parent_company_id
+ *
+ * @property Company|null $company
+ * @property Company|null $parentCompany
  */
 class News extends ActiveRecord
 {
@@ -47,6 +54,7 @@ class News extends ActiveRecord
                         'description' => null,
                     ],
                     'meta_keywords',
+                    'company_id',
                     'is_active' => true,
                     'defaultValue' => 1,
                     'defaultFunc' => function () {
@@ -59,6 +67,7 @@ class News extends ActiveRecord
                 'attributes' => [
                     'tags' => '_tags',
                     'options' => '_options',
+                    'parent_company_id' => '_parent_company_id',
                 ],
             ],
             [
@@ -72,5 +81,15 @@ class News extends ActiveRecord
                 },
             ],
         ];
+    }
+
+    public function getCompany(): ActiveQuery
+    {
+        return $this->hasOne(Company::class, ['id' => 'company_id']);
+    }
+
+    public function getParentCompany(): ActiveQuery
+    {
+        return $this->hasOne(Company::class, ['id' => 'parent_company_id']);
     }
 }

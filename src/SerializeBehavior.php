@@ -52,7 +52,7 @@ class SerializeBehavior extends AttributeBehavior implements AttributeChangeInte
         $owner->on(BaseActiveRecord::EVENT_AFTER_UPDATE, [$this, 'afterSave'], null, false);
     }
 
-    public function loadData(): void
+    protected function readData(): void
     {
         $data = $this->decodeData($this->owner[$this->storageAttribute]);
         $this->oldData = $this->data = \is_array($data) ? $data : [];
@@ -60,6 +60,7 @@ class SerializeBehavior extends AttributeBehavior implements AttributeChangeInte
 
     public function beforeSave(): void
     {
+        $this->loadData();
         if ($this->data !== $this->oldData) {
             $this->owner[$this->storageAttribute] = $this->encodeData($this->data);
             $this->changeStorageAttribute = true;
@@ -110,6 +111,7 @@ class SerializeBehavior extends AttributeBehavior implements AttributeChangeInte
 
     public function getAttribute(string $name): mixed
     {
+        $this->loadData();
         if (\array_key_exists($name, $this->data)) {
             return $this->data[$name];
         }
@@ -125,6 +127,7 @@ class SerializeBehavior extends AttributeBehavior implements AttributeChangeInte
 
     public function setAttribute(string $name, mixed $value): void
     {
+        $this->loadData();
         $this->data[$name] = $value;
         if ($this->changeStorageAttribute === true) {
             $this->beforeSave();
