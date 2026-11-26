@@ -1,18 +1,17 @@
-<?php
+<?php declare(strict_types=1);
 
 namespace lav45\behaviors;
 
-use yii\db\ActiveRecord;
 use lav45\behaviors\contracts\AttributeChangeInterface;
 use lav45\behaviors\traits\ChangeAttributesTrait;
 use lav45\behaviors\traits\SerializeTrait;
+use yii\db\ActiveRecord;
 
 /**
  * Class SerializeProxyBehavior
  * @package lav45\behaviors
  *
  * @property ActiveRecord $owner
- * @property-write array $attributes
  */
 class SerializeProxyBehavior extends AttributeBehavior implements AttributeChangeInterface
 {
@@ -21,14 +20,15 @@ class SerializeProxyBehavior extends AttributeBehavior implements AttributeChang
     use ChangeAttributesTrait;
 
     /**
-     * @inheritdoc
+     * @var array<string, string> target attribute => storage attribute
      */
-    public $attributes = [];
+    public array $attributes = [];
 
     /**
      * @inheritdoc
+     * @return array<string, string>
      */
-    public function events()
+    public function events(): array
     {
         return [
             ActiveRecord::EVENT_AFTER_FIND => 'loadData',
@@ -37,41 +37,30 @@ class SerializeProxyBehavior extends AttributeBehavior implements AttributeChang
         ];
     }
 
-    public function loadData()
+    public function loadData(): void
     {
         foreach ($this->attributes as $target => $storage) {
-            $this->data[$target] = $this->decode($this->owner[$storage]);
+            $this->data[$target] = $this->decodeData($this->owner[$storage]);
             $this->oldData[$target] = $this->data[$target];
         }
     }
 
-    public function saveData()
+    public function saveData(): void
     {
         foreach ($this->attributes as $target => $storage) {
-            if (isset($this->data[$target]) || array_key_exists($target, $this->data)) {
+            if (\array_key_exists($target, $this->data)) {
                 $this->oldData[$target] = $this->data[$target];
-                $this->owner[$storage] = $this->encode($this->data[$target]);
+                $this->owner[$storage] = $this->encodeData($this->data[$target]);
             }
         }
     }
 
-    /**
-     * @param string $name
-     * @return mixed
-     */
-    public function getAttribute($name)
+    public function getAttribute(string $name): mixed
     {
-        if (isset($this->data[$name]) || array_key_exists($name, $this->data)) {
-            return $this->data[$name];
-        }
-        return null;
+        return $this->data[$name] ?? null;
     }
 
-    /**
-     * @param string $name
-     * @param mixed $value
-     */
-    public function setAttribute($name, $value)
+    public function setAttribute(string $name, mixed $value): void
     {
         $this->data[$name] = $value;
     }

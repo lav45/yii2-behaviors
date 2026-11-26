@@ -1,4 +1,4 @@
-<?php
+<?php declare(strict_types=1);
 
 namespace lav45\behaviors\tests\models;
 
@@ -9,17 +9,17 @@ use yii\base\Model;
  * Class CorrectDateModel
  * @package lav45\behaviors\tests\models
  *
- * @property string $dateFrom
- * @property string $dateTo
+ * @property string|null $dateFrom
+ * @property string|null $dateTo
  */
 class CorrectDateModel extends Model
 {
     /**
-     * @var int
+     * @var int|null
      */
     public $date_from;
     /**
-     * @var int
+     * @var int|null
      */
     public $date_to;
 
@@ -31,8 +31,8 @@ class CorrectDateModel extends Model
                 'attributes' => [
                     'dateFrom' => 'date_from',
                     'dateTo' => 'date_to',
-                ]
-            ]
+                ],
+            ],
         ];
     }
 }

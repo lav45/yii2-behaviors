@@ -1,8 +1,8 @@
-<?php
+<?php declare(strict_types=1);
 
 namespace lav45\behaviors;
 
-use Exception;
+use yii\base\InvalidArgumentException;
 use yii\di\Instance;
 use yii\i18n\Formatter;
 
@@ -30,21 +30,18 @@ use yii\i18n\Formatter;
  */
 class CorrectDateBehavior extends AttributeBehavior
 {
-    /** @var array flip target attributes */
-    public $attributes;
-    /** @var string|array|Formatter */
-    public $formatter = 'formatter';
-    /** @var string */
-    public $format = 'datetime';
-    /** @var bool */
-    public $throwException = false;
-    /** @var \Closure|array */
-    public $beforeSetAttribute;
+    /** @var array<string, string> flip target attributes */
+    public array $attributes = [];
+    /** @var string|array<string, mixed>|Formatter */
+    public string|array|Formatter $formatter = 'formatter';
 
-    /**
-     * @return Formatter
-     */
-    private function getFormatter()
+    public string $format = 'datetime';
+
+    public bool $throwException = false;
+    /** @var \Closure|(callable&array)|callable-string|null */
+    public \Closure|array|string|null $beforeSetAttribute = null;
+
+    private function getFormatter(): Formatter
     {
         if ($this->formatter instanceof Formatter === false) {
             $this->formatter = Instance::ensure($this->formatter, Formatter::class);
@@ -52,55 +49,47 @@ class CorrectDateBehavior extends AttributeBehavior
         return $this->formatter;
     }
 
-    /**
-     * @param $name string
-     * @return string|null
-     */
-    public function getAttribute($name)
+    public function getAttribute(string $name): string|null
     {
         $value = $this->owner->{$this->attributes[$name]};
-        if (is_numeric($value)) {
+        if (\is_numeric($value)) {
             return $this->getFormatter()->format($value, $this->format);
         }
         return null;
     }
 
-    /**
-     * @param string $name
-     * @param string $value
-     */
-    public function setAttribute($name, $value)
+    public function setAttribute(string $name, mixed $value): void
     {
         $value = $this->beforeSetAttribute($name, $value);
         $this->owner->{$this->attributes[$name]} = $this->format($value);
     }
 
-    /**
-     * @param string $name
-     * @param string $value
-     */
-    protected function beforeSetAttribute($name, $value)
+    protected function beforeSetAttribute(string $name, mixed $value): mixed
     {
         if ($this->beforeSetAttribute === null) {
             return $value;
         }
-        return call_user_func($this->beforeSetAttribute, $name, $value);
+        return ($this->beforeSetAttribute)($name, $value);
     }
 
     /**
-     * @param string $value
-     * @return int|null
-     * @throws Exception
+     * @throws \Exception
      */
-    protected function format($value)
+    protected function format(mixed $value): int|null
     {
         if (empty($value)) {
             return null;
         }
+        if (\is_scalar($value) === false) {
+            if ($this->throwException) {
+                throw new InvalidArgumentException('Value is not a valid date time value: scalar expected.');
+            }
+            return null;
+        }
         try {
             $formatter = $this->getFormatter();
-            return (int)$formatter->asTimestamp($value . ' ' . $formatter->timeZone);
-        } catch (Exception $e) {
+            return (int)$formatter->asTimestamp((string)$value . ' ' . $formatter->timeZone);
+        } catch (\Exception $e) {
             if ($this->throwException) {
                 throw $e;
             }

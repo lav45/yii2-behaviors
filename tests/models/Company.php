@@ -1,9 +1,9 @@
-<?php
+<?php declare(strict_types=1);
 
 namespace lav45\behaviors\tests\models;
 
-use yii\db\ActiveRecord;
 use lav45\behaviors\PushBehavior;
+use yii\db\ActiveRecord;
 
 /**
  * Class Company
@@ -18,9 +18,9 @@ use lav45\behaviors\PushBehavior;
 class Company extends ActiveRecord
 {
     /**
-     * @return array
+     * @return array<string, int>
      */
-    public function transactions()
+    public function transactions(): array
     {
         return [
             self::SCENARIO_DEFAULT => self::OP_ALL,
@@ -28,9 +28,9 @@ class Company extends ActiveRecord
     }
 
     /**
-     * @return array
+     * @return array<int|string, array<string, mixed>>
      */
-    public function behaviors()
+    public function behaviors(): array
     {
         return [
             [
@@ -40,15 +40,12 @@ class Company extends ActiveRecord
                 'createRelation' => false,
                 'attributes' => [
                     'name' => 'company_name',
-                ]
-            ]
+                ],
+            ],
         ];
     }
 
-    /**
-     * @param ApiUser $model
-     */
-    public function deleteRelation(ApiUser $model)
+    public function deleteRelation(ApiUser $model): void
     {
         $model->company_id = null;
         $model->company_name = null;

@@ -1,10 +1,10 @@
-<?php
+<?php declare(strict_types=1);
 
 namespace lav45\behaviors\tests\models;
 
-use yii\db\ActiveRecord;
-use yii\behaviors\TimestampBehavior;
 use lav45\behaviors\PushBehavior;
+use yii\behaviors\TimestampBehavior;
+use yii\db\ActiveRecord;
 
 /**
  * Class User
@@ -28,9 +28,9 @@ use lav45\behaviors\PushBehavior;
 class User extends ActiveRecord
 {
     /**
-     * @return array
+     * @return array<string, int>
      */
-    public function transactions()
+    public function transactions(): array
     {
         return [
             self::SCENARIO_DEFAULT => self::OP_ALL,
@@ -38,9 +38,9 @@ class User extends ActiveRecord
     }
 
     /**
-     * @return array
+     * @return array<int|string, array<string, mixed>>
      */
-    public function behaviors()
+    public function behaviors(): array
     {
         return [
             [
@@ -68,7 +68,7 @@ class User extends ActiveRecord
                         'field' => 'lastLogin',
                         'value' => function (self $owner) {
                             return $owner->last_login;
-                        }
+                        },
                     ],
 
                     'fio' => [
@@ -81,9 +81,9 @@ class User extends ActiveRecord
                         'watch' => 'company_id', // if changed attribute `company_id`
                         'value' => 'company.name', // then get value from the $this->company->name
                         'field' => 'company_name', // and set this value in to the relation attribute `company_name`
-                    ]
-                ]
-            ]
+                    ],
+                ],
+            ],
         ];
     }
 
@@ -99,9 +99,9 @@ class User extends ActiveRecord
     }
 
     /**
-     * @return array
+     * @return array<string, mixed>
      */
-    public function getData()
+    public function getData(): array
     {
         return [
             'login' => $this->login,

@@ -1,57 +1,62 @@
-<?php
+<?php declare(strict_types=1);
 
 namespace lav45\behaviors\tests\units;
 
-use Yii;
-use lav45\behaviors\tests\models\PushModel;
-use lav45\behaviors\tests\models\TargetModel;
-use lav45\behaviors\tests\models\TargetARModel;
 use lav45\behaviors\PushModelBehavior;
+use lav45\behaviors\tests\models\PushModel;
+use lav45\behaviors\tests\models\TargetARModel;
+use lav45\behaviors\tests\models\TargetModel;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use yii\db\ActiveRecord;
 
 class PushModelBehaviorTest extends TestCase
 {
     /**
      * @throws \yii\db\Exception
      */
-    public function tearDown()
+    protected function tearDown(): void
     {
         TargetModel::$lastAction = [];
         TargetModel::$lastAttributes = [];
 
-        Yii::$app->getDb()->createCommand()
+        \Yii::$app->getDb()->createCommand()
             ->truncateTable(PushModel::tableName())
             ->execute();
     }
 
     /**
-     * @param $targetInsert null|array|\Closure
-     * @param $targetUpdate null|array|\Closure
-     * @param $triggerBeforeDelete null|array|\Closure
-     * @param $triggerAfterDelete null|array|\Closure
-     * @dataProvider getCRUDModelDataProvider
+     * @param \Closure|(callable&array)|null $targetInsert
+     * @param \Closure|(callable&array)|null $targetUpdate
+     * @param \Closure|(callable&array)|null $triggerBeforeDelete
+     * @param \Closure|(callable&array)|null $triggerAfterDelete
      * @throws \Throwable
      * @throws \yii\db\StaleObjectException
      */
-    public function testCRUDModel($targetInsert, $targetUpdate, $triggerBeforeDelete, $triggerAfterDelete)
-    {
+    #[DataProvider('getCRUDModelDataProvider')]
+    public function testCRUDModel(
+        \Closure|array|null $targetInsert,
+        \Closure|array|null $targetUpdate,
+        \Closure|array|null $triggerBeforeDelete,
+        \Closure|array|null $triggerAfterDelete,
+    ): void {
         // Create
         $model = new PushModel();
-        /** @var \lav45\behaviors\PushModelBehavior $behavior */
+        /** @var PushModelBehavior $behavior */
         $behavior = $model->attachBehavior('push', [
             'class' => PushModelBehavior::class,
             'targetClass' => TargetModel::class,
-            'triggerBeforeDelete' => 'beforeDelete',
-            'triggerAfterDelete' => 'afterDelete',
+            'events' => [
+                ActiveRecord::EVENT_AFTER_INSERT => $targetInsert ?? 'insert',
+                ActiveRecord::EVENT_AFTER_UPDATE => $targetUpdate ?? 'update',
+                ActiveRecord::EVENT_BEFORE_DELETE => $triggerBeforeDelete ?? 'beforeDelete',
+                ActiveRecord::EVENT_AFTER_DELETE => $triggerAfterDelete ?? 'afterDelete',
+            ],
             'attributes' => [
                 'id' => ['watch' => true],
                 'username' => 'login',
-            ]
+            ],
         ]);
-
-        if ($targetInsert) {
-            $behavior->triggerAfterInsert = $targetInsert;
-        }
 
         $model->username = 'test';
         $model->save();
@@ -62,13 +67,9 @@ class PushModelBehaviorTest extends TestCase
         ];
 
         $this->assertEquals($expected, TargetModel::$lastAttributes);
-        $this->assertEquals(TargetModel::ACTION_AFTER_INSERT, array_pop(TargetModel::$lastAction));
+        $this->assertEquals(TargetModel::ACTION_AFTER_INSERT, \array_pop(TargetModel::$lastAction));
 
         // Update
-        if ($targetUpdate) {
-            $behavior->triggerAfterUpdate = $targetUpdate;
-        }
-
         $model->username = 'test 2';
         $model->save();
 
@@ -78,7 +79,7 @@ class PushModelBehaviorTest extends TestCase
         ];
 
         $this->assertEquals($expected, TargetModel::$lastAttributes);
-        $this->assertEquals(TargetModel::ACTION_AFTER_UPDATE, array_pop(TargetModel::$lastAction));
+        $this->assertEquals(TargetModel::ACTION_AFTER_UPDATE, \array_pop(TargetModel::$lastAction));
 
         // Update without change
         $model->save();
@@ -89,7 +90,7 @@ class PushModelBehaviorTest extends TestCase
         ];
 
         $this->assertEquals($expected, TargetModel::$lastAttributes);
-        $this->assertEquals(TargetModel::ACTION_AFTER_UPDATE, array_pop(TargetModel::$lastAction));
+        $this->assertEquals(TargetModel::ACTION_AFTER_UPDATE, \array_pop(TargetModel::$lastAction));
 
         // Update without trigger update method from TargetModel
         TargetModel::$lastAction = [];
@@ -108,13 +109,6 @@ class PushModelBehaviorTest extends TestCase
         ]);
 
         // Delete
-        if ($triggerBeforeDelete) {
-            $behavior->triggerBeforeDelete = $triggerBeforeDelete;
-        }
-        if ($triggerAfterDelete) {
-            $behavior->triggerAfterDelete = $triggerAfterDelete;
-        }
-
         $model->delete();
 
         $expected = [
@@ -123,11 +117,14 @@ class PushModelBehaviorTest extends TestCase
         ];
 
         $this->assertEquals($expected, TargetModel::$lastAttributes);
-        $this->assertEquals(TargetModel::ACTION_AFTER_DELETE, array_pop(TargetModel::$lastAction));
-        $this->assertEquals(TargetModel::ACTION_BEFORE_DELETE, array_pop(TargetModel::$lastAction));
+        $this->assertEquals(TargetModel::ACTION_AFTER_DELETE, \array_pop(TargetModel::$lastAction));
+        $this->assertEquals(TargetModel::ACTION_BEFORE_DELETE, \array_pop(TargetModel::$lastAction));
     }
 
-    public function getCRUDModelDataProvider()
+    /**
+     * @return array<string, list<\Closure|(callable&array)|null>>
+     */
+    public static function getCRUDModelDataProvider(): array
     {
         return [
             'default triggers' => [
@@ -148,35 +145,35 @@ class PushModelBehaviorTest extends TestCase
                 },
             ],
             'array triggers' => [
-                [$this, 'targetInsert'],
-                [$this, 'targetUpdate'],
-                [$this, 'triggerBeforeDelete'],
-                [$this, 'triggerAfterDelete'],
+                [self::class, 'targetInsert'],
+                [self::class, 'targetUpdate'],
+                [self::class, 'triggerBeforeDelete'],
+                [self::class, 'triggerAfterDelete'],
             ],
         ];
     }
 
-    public function targetInsert(TargetModel $model)
+    public static function targetInsert(TargetModel $model): void
     {
         $model->insert();
     }
 
-    public function targetUpdate(TargetModel $model)
+    public static function targetUpdate(TargetModel $model): void
     {
         $model->update();
     }
 
-    public function triggerBeforeDelete(TargetModel $model)
+    public static function triggerBeforeDelete(TargetModel $model): void
     {
         $model->beforeDelete();
     }
 
-    public function triggerAfterDelete(TargetModel $model)
+    public static function triggerAfterDelete(TargetModel $model): void
     {
         $model->afterDelete();
     }
 
-    public function testCustomTargetClass()
+    public function testCustomTargetClass(): void
     {
         $model = new PushModel();
         $model->username = 'test';
@@ -185,14 +182,18 @@ class PushModelBehaviorTest extends TestCase
             'class' => PushModelBehavior::class,
             'targetClass' => function () use (&$flag) {
                 $flag = true;
-                return new TargetModel;
+                return new TargetModel();
             },
-            'triggerBeforeDelete' => 'beforeDelete',
-            'triggerAfterDelete' => 'afterDelete',
+            'events' => [
+                ActiveRecord::EVENT_AFTER_INSERT => 'insert',
+                ActiveRecord::EVENT_AFTER_UPDATE => 'update',
+                ActiveRecord::EVENT_BEFORE_DELETE => 'beforeDelete',
+                ActiveRecord::EVENT_AFTER_DELETE => 'afterDelete',
+            ],
             'attributes' => [
                 'id' => ['watch' => true],
                 'username' => 'login',
-            ]
+            ],
         ]);
 
         $model->save();
@@ -204,23 +205,25 @@ class PushModelBehaviorTest extends TestCase
 
         $this->assertTrue($flag);
         $this->assertEquals($expected, TargetModel::$lastAttributes);
-        $this->assertEquals(TargetModel::ACTION_AFTER_INSERT, array_pop(TargetModel::$lastAction));
+        $this->assertEquals(TargetModel::ACTION_AFTER_INSERT, \array_pop(TargetModel::$lastAction));
     }
 
     /**
      * @throws \Throwable
      * @throws \yii\db\StaleObjectException
      */
-    public function testDisabledTrigger()
+    public function testDisabledTrigger(): void
     {
         // Create
         $model = new PushModel();
         $model->attachBehavior('push', [
             'class' => PushModelBehavior::class,
-            'triggerAfterInsert' => null,
-            'triggerAfterUpdate' => null,
-            'triggerBeforeDelete' => null,
-            'triggerAfterDelete' => null,
+            'events' => [
+                ActiveRecord::EVENT_AFTER_INSERT => null,
+                ActiveRecord::EVENT_AFTER_UPDATE => null,
+                ActiveRecord::EVENT_BEFORE_DELETE => null,
+                ActiveRecord::EVENT_AFTER_DELETE => null,
+            ],
         ]);
 
         $model->username = 'test';
@@ -243,7 +246,7 @@ class PushModelBehaviorTest extends TestCase
         $this->assertEquals([], TargetModel::$lastAction);
     }
 
-    public function testTargetARModel()
+    public function testTargetARModel(): void
     {
         // Create
         $model = new PushModel();
@@ -255,7 +258,7 @@ class PushModelBehaviorTest extends TestCase
             'attributes' => [
                 'id' => ['watch' => true],
                 'username',
-            ]
+            ],
         ]);
 
         $username = 'test';

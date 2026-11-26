@@ -1,9 +1,9 @@
-<?php
+<?php declare(strict_types=1);
 
 namespace lav45\behaviors\tests\models;
 
-use yii\db\ActiveRecord;
 use lav45\behaviors\PushBehavior;
+use yii\db\ActiveRecord;
 
 /**
  * Class UserProfile
@@ -17,9 +17,9 @@ use lav45\behaviors\PushBehavior;
 class UserProfile extends ActiveRecord
 {
     /**
-     * @return array
+     * @return array<string, int>
      */
-    public function transactions()
+    public function transactions(): array
     {
         return [
             self::SCENARIO_DEFAULT => self::OP_ALL,
@@ -27,9 +27,9 @@ class UserProfile extends ActiveRecord
     }
 
     /**
-     * @return array
+     * @return array<int|string, array<string, mixed>>
      */
-    public function behaviors()
+    public function behaviors(): array
     {
         return [
             'push' => [
@@ -39,16 +39,13 @@ class UserProfile extends ActiveRecord
                 'createRelation' => false,
                 'updateRelationAfterInsert' => true,
                 'attributes' => [
-                    'birthday' => 'birthday'
-                ]
-            ]
+                    'birthday' => 'birthday',
+                ],
+            ],
         ];
     }
 
-    /**
-     * @param ApiUser $model
-     */
-    public function deleteRelation(ApiUser $model)
+    public function deleteRelation(ApiUser $model): void
     {
         $model->birthday = null;
         $model->save(false);

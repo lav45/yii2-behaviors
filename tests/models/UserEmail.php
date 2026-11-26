@@ -1,4 +1,4 @@
-<?php
+<?php declare(strict_types=1);
 
 namespace lav45\behaviors\tests\models;
 
@@ -20,9 +20,9 @@ class UserEmail extends ActiveRecord
     public $enable = true;
 
     /**
-     * @return array
+     * @return array<string, int>
      */
-    public function transactions()
+    public function transactions(): array
     {
         return [
             self::SCENARIO_DEFAULT => self::OP_ALL,
@@ -30,9 +30,9 @@ class UserEmail extends ActiveRecord
     }
 
     /**
-     * @return array
+     * @return array<int|string, array<string, mixed>>
      */
-    public function behaviors()
+    public function behaviors(): array
     {
         return [
             'push' => [
@@ -44,9 +44,9 @@ class UserEmail extends ActiveRecord
                 'createRelation' => false,
                 'updateRelationAfterInsert' => true,
                 'attributes' => [
-                    'email' => 'email'
-                ]
-            ]
+                    'email' => 'email',
+                ],
+            ],
         ];
     }
 

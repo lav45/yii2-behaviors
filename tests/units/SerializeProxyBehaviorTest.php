@@ -1,4 +1,4 @@
-<?php
+<?php declare(strict_types=1);
 
 namespace lav45\behaviors\tests\units;
 
@@ -7,7 +7,10 @@ use PHPUnit\Framework\TestCase;
 
 class SerializeProxyBehaviorTest extends TestCase
 {
-    protected function getDefaultData()
+    /**
+     * @return array{tags: list<string>, options: array<string, string>}
+     */
+    protected function getDefaultData(): array
     {
         return [
             'tags' => ['tag1', 'tag2', 'tag3', 'tag4'],
@@ -19,7 +22,7 @@ class SerializeProxyBehaviorTest extends TestCase
         ];
     }
 
-    public function testCreate()
+    public function testCreate(): void
     {
         $data = $this->getDefaultData();
         $tags = $data['tags'];
@@ -40,15 +43,16 @@ class SerializeProxyBehaviorTest extends TestCase
         $model->options = $options;
         $this->assertTrue($model->save(false));
 
-        $this->assertEquals($model->_tags, json_encode($tags, 320));
-        $this->assertEquals($model->_options, json_encode($options, 320));
+        $this->assertEquals($model->_tags, \json_encode($tags, 320));
+        $this->assertEquals($model->_options, \json_encode($options, 320));
 
         $model = News::findOne($model->id);
+        $this->assertNotNull($model);
         $this->assertEquals($model->tags, $tags);
         $this->assertEquals($model->options, $options);
     }
 
-    public function testUpdate()
+    public function testUpdate(): void
     {
         $data = $this->getDefaultData();
         $model = new News($data);

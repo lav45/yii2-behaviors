@@ -1,9 +1,9 @@
-<?php
+<?php declare(strict_types=1);
 
 namespace lav45\behaviors;
 
-use yii\base\Behavior;
 use lav45\behaviors\contracts\AttributeInterface;
+use yii\base\Behavior;
 
 /**
  * Class AttributeBehavior
@@ -12,23 +12,19 @@ use lav45\behaviors\contracts\AttributeInterface;
 abstract class AttributeBehavior extends Behavior implements AttributeInterface
 {
     /**
-     * @var array flip target attributes
+     * @var array<string, mixed> flip target attributes
      */
-    protected $attributes = [];
+    protected array $attributes = [];
 
-    /**
-     * @param string $name
-     * @return bool
-     */
-    public function hasAttribute($name)
+    public function hasAttribute(string $name): bool
     {
-        return isset($this->attributes[$name]) || array_key_exists($name, $this->attributes);
+        return \array_key_exists($name, $this->attributes);
     }
 
     /**
      * @inheritdoc
      */
-    public function canGetProperty($name, $checkVars = true)
+    public function canGetProperty($name, $checkVars = true): bool
     {
         return $this->hasAttribute($name) || parent::canGetProperty($name, $checkVars);
     }
@@ -36,7 +32,7 @@ abstract class AttributeBehavior extends Behavior implements AttributeInterface
     /**
      * @inheritdoc
      */
-    public function canSetProperty($name, $checkVars = true)
+    public function canSetProperty($name, $checkVars = true): bool
     {
         return $this->hasAttribute($name) || parent::canSetProperty($name, $checkVars);
     }
@@ -44,7 +40,7 @@ abstract class AttributeBehavior extends Behavior implements AttributeInterface
     /**
      * @inheritdoc
      */
-    public function __get($name)
+    public function __get($name): mixed
     {
         return $this->hasAttribute($name) ? $this->getAttribute($name) : parent::__get($name);
     }
@@ -52,7 +48,7 @@ abstract class AttributeBehavior extends Behavior implements AttributeInterface
     /**
      * @inheritdoc
      */
-    public function __set($name, $value)
+    public function __set($name, $value): void
     {
         if ($this->hasAttribute($name)) {
             $this->setAttribute($name, $value);

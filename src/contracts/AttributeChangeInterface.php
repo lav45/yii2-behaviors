@@ -1,4 +1,4 @@
-<?php
+<?php declare(strict_types=1);
 
 namespace lav45\behaviors\contracts;
 
@@ -8,22 +8,9 @@ namespace lav45\behaviors\contracts;
  */
 interface AttributeChangeInterface extends AttributeInterface
 {
-    /**
-     * @param string $name
-     * @param bool $identical
-     * @return bool
-     */
-    public function isAttributeChanged($name, $identical = true);
+    public function isAttributeChanged(string $name, bool $identical = true): bool;
 
-    /**
-     * @param string $name
-     * @return mixed
-     */
-    public function getOldAttribute($name);
+    public function getOldAttribute(string $name): mixed;
 
-    /**
-     * @param string $name
-     * @param mixed $value
-     */
-    public function setOldAttribute($name, $value);
+    public function setOldAttribute(string $name, mixed $value): void;
 }

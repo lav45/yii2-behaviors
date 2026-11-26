@@ -1,33 +1,32 @@
-<?php
+<?php declare(strict_types=1);
 
 namespace lav45\behaviors\tests\units;
 
 use lav45\behaviors\PushBehavior;
-use lav45\behaviors\tests\models\UserEmail;
-use Yii;
-use lav45\behaviors\tests\models\User;
 use lav45\behaviors\tests\models\ApiUser;
+use lav45\behaviors\tests\models\Company;
+use lav45\behaviors\tests\models\User;
+use lav45\behaviors\tests\models\UserEmail;
 use lav45\behaviors\tests\models\UserPhone;
 use lav45\behaviors\tests\models\UserProfile;
-use lav45\behaviors\tests\models\Company;
 use PHPUnit\Framework\TestCase;
 
 class PushBehaviorTest extends TestCase
 {
     /**
      * To ensure that during the test, the base does not increase in size
-     * @param string|array $tables
+     * @param list<string> $tables
      * @throws \yii\db\Exception
      */
-    public function clearTable($tables)
+    public function clearTable(array $tables): void
     {
-        $command = Yii::$app->getDb()->createCommand();
-        foreach ((array)$tables as $table) {
+        $command = \Yii::$app->getDb()->createCommand();
+        foreach ($tables as $table) {
             $command->truncateTable($table)->execute();
         }
     }
 
-    public function testCRUDTargetModel()
+    public function testCRUDTargetModel(): void
     {
         // Create
         $user = new User();
@@ -49,7 +48,7 @@ class PushBehaviorTest extends TestCase
 
         // Update
         $user->last_name = 'Destroyer';
-        $user->last_login = time();
+        $user->last_login = \time();
         $this->assertTrue($user->save(false));
 
         $apiUser->refresh();
@@ -66,20 +65,21 @@ class PushBehaviorTest extends TestCase
         ]);
     }
 
-    public function testCRUDOneRelationModel()
+    public function testCRUDOneRelationModel(): void
     {
         $user = $this->createUser();
 
         // Create
         $userProfile = new UserProfile();
-        $userProfile->birthday = time();
+        $userProfile->birthday = \time();
         $user->link('profile', $userProfile);
 
         $apiUser = $this->getApiUser($user->id);
+        $this->assertNotNull($apiUser);
         $this->assertEquals($userProfile->birthday, $apiUser->birthday);
 
         // Update
-        $userProfile->birthday = time() - 100;
+        $userProfile->birthday = \time() - 100;
         $this->assertTrue($userProfile->save(false));
 
         $apiUser->refresh();
@@ -94,7 +94,7 @@ class PushBehaviorTest extends TestCase
             $model->save(false);
         };
 
-        $userProfile->birthday = time() - 200;
+        $userProfile->birthday = \time() - 200;
         $this->assertTrue($userProfile->save(false));
 
         $apiUser->refresh();
@@ -114,11 +114,12 @@ class PushBehaviorTest extends TestCase
         ]);
     }
 
-    public function testCRUDManyRelationModel()
+    public function testCRUDManyRelationModel(): void
     {
         $user = $this->createUser();
 
         // Create
+        /** @var array<string, array<int, string>> $phones */
         $phones = [];
         $userPhone_1 = new UserPhone();
         $userPhone_1->user_id = $user->id;
@@ -128,7 +129,8 @@ class PushBehaviorTest extends TestCase
         $phones[$userPhone_1->type][$userPhone_1->id] = $userPhone_1->phone;
 
         $apiUser = $this->getApiUser($user->id);
-        $this->assertEquals($phones, json_decode($apiUser->phones, true));
+        $this->assertNotNull($apiUser);
+        $this->assertEquals($phones, \json_decode($apiUser->phones, true));
 
         $userPhone_2 = new UserPhone();
         $userPhone_2->user_id = $user->id;
@@ -138,7 +140,7 @@ class PushBehaviorTest extends TestCase
         $phones[$userPhone_2->type][$userPhone_2->id] = $userPhone_2->phone;
 
         $apiUser->refresh();
-        $this->assertEquals($phones, json_decode($apiUser->phones, true));
+        $this->assertEquals($phones, \json_decode($apiUser->phones, true));
 
         $userPhone_3 = new UserPhone();
         $userPhone_3->user_id = $user->id;
@@ -148,7 +150,7 @@ class PushBehaviorTest extends TestCase
         $phones[$userPhone_3->type][$userPhone_3->id] = $userPhone_3->phone;
 
         $apiUser->refresh();
-        $this->assertEquals($phones, json_decode($apiUser->phones, true));
+        $this->assertEquals($phones, \json_decode($apiUser->phones, true));
 
         // Update
         unset($phones[$userPhone_1->type]);
@@ -160,14 +162,14 @@ class PushBehaviorTest extends TestCase
         $this->assertTrue($userPhone_1->save(false));
 
         $apiUser->refresh();
-        $this->assertEquals($phones, json_decode($apiUser->phones, true));
+        $this->assertEquals($phones, \json_decode($apiUser->phones, true));
 
         // Delete
         unset($phones[$userPhone_1->type]);
         $this->assertEquals($userPhone_1->delete(), 1);
 
         $this->assertTrue($apiUser->refresh());
-        $this->assertEquals($phones, json_decode($apiUser->phones, true));
+        $this->assertEquals($phones, \json_decode($apiUser->phones, true));
 
         $this->clearTable([
             User::tableName(),
@@ -176,7 +178,7 @@ class PushBehaviorTest extends TestCase
         ]);
     }
 
-    public function testCRUDManyTargetRelationModel()
+    public function testCRUDManyTargetRelationModel(): void
     {
         // ========== Create ==========
         // Create Users
@@ -200,8 +202,12 @@ class PushBehaviorTest extends TestCase
         $user_2->link('company', $company_1);
 
         // Check save data
-        $this->assertEquals($company_1->name, $this->getApiUser($user_1->id)->company_name);
-        $this->assertEquals($company_1->name, $this->getApiUser($user_2->id)->company_name);
+        $apiUser_1 = $this->getApiUser($user_1->id);
+        $this->assertNotNull($apiUser_1);
+        $this->assertEquals($company_1->name, $apiUser_1->company_name);
+        $apiUser_2 = $this->getApiUser($user_2->id);
+        $this->assertNotNull($apiUser_2);
+        $this->assertEquals($company_1->name, $apiUser_2->company_name);
 
         // ========== Update ==========
         // Update relation model
@@ -210,8 +216,10 @@ class PushBehaviorTest extends TestCase
         $company_1->save(false);
 
         // Check save data
-        $this->assertEquals($company_1->name, $this->getApiUser($user_1->id)->company_name);
-        $this->assertEquals($company_1->name, $this->getApiUser($user_2->id)->company_name);
+        $apiUser_1->refresh();
+        $this->assertEquals($company_1->name, $apiUser_1->company_name);
+        $apiUser_2->refresh();
+        $this->assertEquals($company_1->name, $apiUser_2->company_name);
 
         // Retarget
         $company_2 = new Company();
@@ -223,11 +231,11 @@ class PushBehaviorTest extends TestCase
         $user_2->link('company', $company_2);
 
         // Check save data
-        $apiUser_1 = $this->getApiUser($user_1->id);
+        $apiUser_1->refresh();
         $this->assertEquals($company_2->id, $apiUser_1->company_id);
         $this->assertEquals($company_2->name, $apiUser_1->company_name);
 
-        $apiUser_2 = $this->getApiUser($user_2->id);
+        $apiUser_2->refresh();
         $this->assertEquals($company_2->id, $apiUser_2->company_id);
         $this->assertEquals($company_2->name, $apiUser_2->company_name);
 
@@ -240,11 +248,11 @@ class PushBehaviorTest extends TestCase
         $this->assertNull($apiUser_1->company_name);
 
         // Remove company
-//        $this->assertEquals($company_2->delete(), 1);
-//
-//        $apiUser_2->refresh();
-//        $this->assertNull($apiUser_2->company_id);
-//        $this->assertNull($apiUser_2->company_name);
+        //        $this->assertEquals($company_2->delete(), 1);
+        //
+        //        $apiUser_2->refresh();
+        //        $this->assertNull($apiUser_2->company_id);
+        //        $this->assertNull($apiUser_2->company_name);
 
         $this->clearTable([
             User::tableName(),
@@ -253,7 +261,7 @@ class PushBehaviorTest extends TestCase
         ]);
     }
 
-    public function testEnable()
+    public function testEnable(): void
     {
         $user = $this->createUser();
 
@@ -263,6 +271,7 @@ class PushBehaviorTest extends TestCase
         $user->link('email', $userEmail);
 
         $apiUser = $this->getApiUser($user->id);
+        $this->assertNotNull($apiUser);
         $this->assertEquals($userEmail->email, $apiUser->email);
 
         // Update
@@ -280,7 +289,7 @@ class PushBehaviorTest extends TestCase
         ]);
     }
 
-    public function testUpdateRelationAfterInsert()
+    public function testUpdateRelationAfterInsert(): void
     {
         $model = new UserEmail();
 
@@ -307,10 +316,7 @@ class PushBehaviorTest extends TestCase
         $this->assertFalse($work);
     }
 
-    /**
-     * @return User
-     */
-    private function createUser()
+    private function createUser(): User
     {
         $user = new User();
         $user->login = 'buster';
@@ -319,11 +325,7 @@ class PushBehaviorTest extends TestCase
         return $user;
     }
 
-    /**
-     * @param int $id
-     * @return null|ApiUser
-     */
-    private function getApiUser($id)
+    private function getApiUser(int $id): ApiUser|null
     {
         return ApiUser::findOne($id);
     }

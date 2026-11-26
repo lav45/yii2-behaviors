@@ -1,4 +1,4 @@
-<?php
+<?php declare(strict_types=1);
 
 namespace lav45\behaviors\traits;
 
@@ -8,21 +8,12 @@ namespace lav45\behaviors\traits;
  */
 trait ChangeAttributesTrait
 {
-    /**
-     * @var array
-     */
-    private $data = [];
-    /**
-     * @var array
-     */
-    private $oldData = [];
+    /** @var array<mixed> */
+    private array $data = [];
+    /** @var array<mixed> */
+    private array $oldData = [];
 
-    /**
-     * @param string $name
-     * @param bool $identical
-     * @return bool
-     */
-    public function isAttributeChanged($name, $identical = true)
+    public function isAttributeChanged(string $name, bool $identical = true): bool
     {
         if (isset($this->data[$name], $this->oldData[$name])) {
             if ($identical) {
@@ -33,13 +24,9 @@ trait ChangeAttributesTrait
         return isset($this->data[$name]) || isset($this->oldData[$name]);
     }
 
-    /**
-     * @param string $name
-     * @return mixed|null
-     */
-    public function getOldAttribute($name)
+    public function getOldAttribute(string $name): mixed
     {
-        return isset($this->oldData[$name]) || array_key_exists($name, $this->oldData) ? $this->oldData[$name] : null;
+        return $this->oldData[$name] ?? null;
     }
 
     /**
@@ -47,7 +34,7 @@ trait ChangeAttributesTrait
      * @param string $name the attribute name
      * @param mixed $value the old attribute value.
      */
-    public function setOldAttribute($name, $value)
+    public function setOldAttribute(string $name, mixed $value): void
     {
         $this->oldData[$name] = $value;
     }

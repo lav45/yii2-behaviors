@@ -22,13 +22,21 @@
         }
     ],
     "require": {
-        "php": ">=5.5.0",
+        "php": ">=8.2",
         "yiisoft/yii2": "2.0.*"
     },
     "require-dev": {
-        "cweagans/composer-patches": "^1.7",
-        "phpunit/phpunit": "4.8.34",
-        "ext-pdo_sqlite": "*"
+        "phpunit/phpunit": "^11",
+        "ext-pdo_sqlite": "*",
+        "phpstan/phpstan": "^2.2",
+        "mspirkov/yii2-phpstan": "^0.18",
+        "friendsofphp/php-cs-fixer": "^3"
+    },
+    "scripts": {
+        "phpunit": "vendor/bin/phpunit",
+        "phpstan": "vendor/bin/phpstan --memory-limit=256M",
+        "coverage": "XDEBUG_MODE=coverage php -d zend_extension=xdebug.so vendor/bin/phpunit --coverage-html coverage",
+        "cs:fix": "vendor/bin/php-cs-fixer fix"
     },
     "autoload": {
         "psr-4": {
@@ -42,21 +50,12 @@
     },
     "extra": {
         "branch-alias": {
-            "dev-master": "0.7.x-dev"
-        },
-        "composer-exit-on-patch-failure": true,
-        "audit": false,
-        "patches": {
-            "phpunit/phpunit": {
-                "Fix PHP 7 compatibility": "https://yiisoft.github.io/phpunit-patches/phpunit_php7.patch",
-                "Fix PHP 8 compatibility": "https://yiisoft.github.io/phpunit-patches/phpunit_php8.patch"
-            }
+            "dev-master": "1.0.x-dev"
         }
     },
     "config": {
         "allow-plugins": {
-            "yiisoft/yii2-composer": true,
-            "cweagans/composer-patches": true
+            "yiisoft/yii2-composer": true
         }
     }
 }

@@ -29,3 +29,9 @@ phpunit.phar
 /.draft
 /coverage
 /composer.lock
+
+# PHPStan
+/phpstan.neon
+
+# PHP CS Fixer
+/.cache

@@ -1,29 +1,28 @@
-<?php
+<?php declare(strict_types=1);
 
 namespace lav45\behaviors\tests\units;
 
 use lav45\behaviors\CorrectDateBehavior;
 use lav45\behaviors\tests\models\CorrectDateModel;
 use PHPUnit\Framework\TestCase;
-use Yii;
 
 class CorrectDateBehaviorTest extends TestCase
 {
-    public function testSet()
+    public function testSet(): void
     {
         $model = new CorrectDateModel();
         $model->dateFrom = '13.03.2018 01:35';
         self::assertEquals(1520904900, $model->date_from);
     }
 
-    public function testGet()
+    public function testGet(): void
     {
         $model = new CorrectDateModel();
         $model->date_to = 1520904900;
         self::assertEquals('13.03.2018 01:35', $model->dateTo);
     }
 
-    public function testSetCustomFormatter()
+    public function testSetCustomFormatter(): void
     {
         $model = new CorrectDateModel();
         /** @var CorrectDateBehavior $behavior */
@@ -37,7 +36,7 @@ class CorrectDateBehaviorTest extends TestCase
         self::assertEquals('Mar 13, 2018, 01:35:00 AM', $model->dateTo);
     }
 
-    public function testSetCustomFormat()
+    public function testSetCustomFormat(): void
     {
         $model = new CorrectDateModel();
         /** @var CorrectDateBehavior $behavior */
@@ -48,9 +47,9 @@ class CorrectDateBehaviorTest extends TestCase
         self::assertEquals('13.03.2018', $model->dateTo);
     }
 
-    public function testSetCustomTimeZone()
+    public function testSetCustomTimeZone(): void
     {
-        Yii::$app->formatter->timeZone = 'Europe/Minsk';
+        \Yii::$app->formatter->timeZone = 'Europe/Minsk';
 
         $model = new CorrectDateModel();
         $model->dateFrom = '13.03.2018 01:35';
@@ -58,9 +57,9 @@ class CorrectDateBehaviorTest extends TestCase
         self::assertEquals(1520894100, $model->date_from);
     }
 
-    public function testDateUTCTimeZone()
+    public function testDateUTCTimeZone(): void
     {
-        Yii::$app->formatter->timeZone = 'Europe/Minsk';
+        \Yii::$app->formatter->timeZone = 'Europe/Minsk';
 
         $model = new CorrectDateModel();
         /** @var CorrectDateBehavior $correctDate */
@@ -73,17 +72,17 @@ class CorrectDateBehaviorTest extends TestCase
 
         $model->dateFrom = '13.03.2018';
 
-        self::assertEquals(strtotime('13.03.2018 UTC'), $model->date_from);
+        self::assertEquals(\strtotime('13.03.2018 UTC'), $model->date_from);
     }
 
-    public function testIncorrectDate()
+    public function testIncorrectDate(): void
     {
         $model = new CorrectDateModel();
         $model->dateFrom = '13.03.____';
         self::assertNull($model->date_from);
     }
 
-    public function testIncorrectDateException()
+    public function testIncorrectDateException(): void
     {
         $model = new CorrectDateModel();
 
@@ -93,11 +92,7 @@ class CorrectDateBehaviorTest extends TestCase
 
         $this->expectException('yii\base\InvalidArgumentException');
 
-        if (PHP_VERSION_ID >= 80100) {
-            $this->expectExceptionMessageRegExp('/is not a valid date time value: Failed to parse time string/i');
-        } else {
-            $this->expectExceptionMessageRegExp('/is not a valid date time value: DateTime::__construct\(\): Failed to parse time string/i');
-        }
+        $this->expectExceptionMessageMatches('/is not a valid date time value: Failed to parse time string/i');
 
         $model->dateFrom = '13.03.____';
     }

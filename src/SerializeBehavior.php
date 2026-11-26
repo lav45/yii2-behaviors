@@ -1,11 +1,12 @@
-<?php
+<?php declare(strict_types=1);
 
 namespace lav45\behaviors;
 
-use Closure;
 use lav45\behaviors\contracts\AttributeChangeInterface;
 use lav45\behaviors\traits\ChangeAttributesTrait;
 use lav45\behaviors\traits\SerializeTrait;
+use yii\base\Component;
+use yii\base\InvalidConfigException;
 use yii\db\AfterSaveEvent;
 use yii\db\BaseActiveRecord;
 
@@ -13,7 +14,7 @@ use yii\db\BaseActiveRecord;
  * Class SerializeBehavior
  * @package lav45\behaviors
  *
- * @property-write array $attributes
+ * @property BaseActiveRecord $owner
  */
 class SerializeBehavior extends AttributeBehavior implements AttributeChangeInterface
 {
@@ -24,16 +25,15 @@ class SerializeBehavior extends AttributeBehavior implements AttributeChangeInte
     /**
      * @var string field in the database in which all data will be stored
      */
-    public $storageAttribute;
-    /**
-     * @var bool
-     */
-    private $changeStorageAttribute = false;
+    public string $storageAttribute;
+
+    private bool $changeStorageAttribute = false;
 
     /**
      * @inheritdoc
+     * @return array<string, string>
      */
-    public function events()
+    public function events(): array
     {
         return [
             BaseActiveRecord::EVENT_AFTER_FIND => 'loadData',
@@ -43,40 +43,37 @@ class SerializeBehavior extends AttributeBehavior implements AttributeChangeInte
     }
 
     /**
-     * @param \yii\base\Component $owner
+     * @param Component $owner
      */
-    public function attach($owner)
+    public function attach($owner): void
     {
         parent::attach($owner);
         $owner->on(BaseActiveRecord::EVENT_AFTER_INSERT, [$this, 'afterSave'], null, false);
         $owner->on(BaseActiveRecord::EVENT_AFTER_UPDATE, [$this, 'afterSave'], null, false);
     }
 
-    public function loadData()
+    public function loadData(): void
     {
-        $data = $this->decode($this->owner[$this->storageAttribute]);
-        $this->oldData = $this->data = $data ?: [];
+        $data = $this->decodeData($this->owner[$this->storageAttribute]);
+        $this->oldData = $this->data = \is_array($data) ? $data : [];
     }
 
-    public function beforeSave()
+    public function beforeSave(): void
     {
         if ($this->data !== $this->oldData) {
-            $this->owner[$this->storageAttribute] = $this->encode($this->data);
+            $this->owner[$this->storageAttribute] = $this->encodeData($this->data);
             $this->changeStorageAttribute = true;
         }
     }
 
-    /**
-     * @param AfterSaveEvent $event
-     */
-    public function afterSave(AfterSaveEvent $event)
+    public function afterSave(AfterSaveEvent $event): void
     {
         foreach ($this->data as $key => $_) {
-            $attribute = isset($this->attributes[$key]) ? $this->attributes[$key] : null;
-            $old = isset($this->oldData[$key]) ? $this->oldData[$key] : null;
+            $attribute = $this->attributes[$key] ?? null;
+            $old = $this->oldData[$key] ?? null;
 
             if ($old === null && $attribute !== null) {
-                if ($attribute instanceof Closure || (is_array($attribute) && is_callable($attribute))) {
+                if ($attribute instanceof \Closure || (\is_array($attribute) && \is_callable($attribute))) {
                     $old = $attribute();
                 } else {
                     $old = $attribute;
@@ -93,13 +90,17 @@ class SerializeBehavior extends AttributeBehavior implements AttributeChangeInte
     }
 
     /**
-     * @param array $data
+     * @param array<int|string, mixed> $data
+     * @throws InvalidConfigException
      */
-    public function setAttributes(array $data)
+    public function setAttributes(array $data): void
     {
         $this->attributes = [];
         foreach ($data as $key => $value) {
-            if (is_int($key)) {
+            if (\is_int($key)) {
+                if (\is_string($value) === false) {
+                    throw new InvalidConfigException('Attribute name must be a string.');
+                }
                 $key = $value;
                 $value = null;
             }
@@ -107,30 +108,22 @@ class SerializeBehavior extends AttributeBehavior implements AttributeChangeInte
         }
     }
 
-    /**
-     * @param string $name
-     * @return mixed
-     */
-    public function getAttribute($name)
+    public function getAttribute(string $name): mixed
     {
-        if (isset($this->data[$name]) || array_key_exists($name, $this->data)) {
+        if (\array_key_exists($name, $this->data)) {
             return $this->data[$name];
         }
 
         $value = $this->attributes[$name];
 
-        if ($value instanceof Closure || (is_array($value) && is_callable($value))) {
+        if ($value instanceof \Closure || (\is_array($value) && \is_callable($value))) {
             return $value();
         }
 
         return $value;
     }
 
-    /**
-     * @param string $name
-     * @param mixed $value
-     */
-    public function setAttribute($name, $value)
+    public function setAttribute(string $name, mixed $value): void
     {
         $this->data[$name] = $value;
         if ($this->changeStorageAttribute === true) {

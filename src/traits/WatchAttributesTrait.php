@@ -1,17 +1,20 @@
-<?php
+<?php declare(strict_types=1);
 
 namespace lav45\behaviors\traits;
 
+use Closure;
 use yii\helpers\ArrayHelper;
 
 /**
  * Trait WatchAttributesTrait
  * @package lav45\behaviors\traits
+ *
+ * @phpstan-type WatchAttribute array{watch: string|list<string>|true, field: string, value: string|list<string>|Closure}
  */
 trait WatchAttributesTrait
 {
     /**
-     * @var array
+     * @var list<WatchAttribute>
      * [
      *     [
      *         - watch: string|array|true => watch for changes in a few fields,
@@ -20,11 +23,11 @@ trait WatchAttributesTrait
      *     ],
      * ]
      */
-    private $attributes = [];
+    private array $attributes = [];
 
     /**
      * The method converts the value of the attributes field to a common form
-     * @param array $attributes
+     * @param array<int|string, string|array{watch?: string|list<string>|true, field?: string, value?: string|list<string>|\Closure}> $attributes
      * Example: [
      *      'id',
      *      'login' => 'user_login',
@@ -49,29 +52,22 @@ trait WatchAttributesTrait
      *      ],
      * ]
      */
-    public function setAttributes(array $attributes)
+    public function setAttributes(array $attributes): void
     {
         $this->attributes = [];
         foreach ($attributes as $key => $val) {
-            if (is_int($key) && is_string($val)) {
+            if (\is_string($val) && \is_int($key)) {
                 $key = $val;
             }
-            if (empty($val['watch'])) {
+            $key = (string)$key;
+            if (\is_string($val)) {
                 $watch = $key;
-            } else {
-                $watch = $val['watch'];
-            }
-            if (is_string($val)) {
                 $field = $val;
-            } elseif (empty($val['field'])) {
-                $field = $key;
-            } else {
-                $field = $val['field'];
-            }
-            if (empty($val['value'])) {
                 $value = $key;
             } else {
-                $value = $val['value'];
+                $watch = ($val['watch'] ?? null) ?: $key;
+                $field = ($val['field'] ?? null) ?: $key;
+                $value = ($val['value'] ?? null) ?: $key;
             }
             $this->attributes[] = [
                 'watch' => $watch,
@@ -82,10 +78,9 @@ trait WatchAttributesTrait
     }
 
     /**
-     * @param object $model
-     * @param array $attributes
+     * @param list<WatchAttribute> $attributes
      */
-    private function updateModel($model, $attributes)
+    private function updateModel(object $model, array $attributes): void
     {
         foreach ($attributes as $attribute) {
             $model->{$attribute['field']} = ArrayHelper::getValue($this->owner, $attribute['value']);
@@ -93,10 +88,10 @@ trait WatchAttributesTrait
     }
 
     /**
-     * @param array $changedAttributes
-     * @return array
+     * @param array<mixed> $changedAttributes
+     * @return list<WatchAttribute>
      */
-    private function getChangedAttributes($changedAttributes)
+    private function getChangedAttributes(array $changedAttributes): array
     {
         $result = [];
         foreach ($this->attributes as $attribute) {
@@ -105,16 +100,16 @@ trait WatchAttributesTrait
                 $result[] = $attribute;
                 continue;
             }
-            if (is_array($watch)) {
+            if (\is_array($watch)) {
                 foreach ($watch as $item) {
-                    if (isset($changedAttributes[$item]) || array_key_exists($item, $changedAttributes)) {
+                    if (\array_key_exists($item, $changedAttributes)) {
                         $result[] = $attribute;
                         break;
                     }
                 }
                 continue;
             }
-            if (isset($changedAttributes[$watch]) || array_key_exists($watch, $changedAttributes)) {
+            if (\array_key_exists($watch, $changedAttributes)) {
                 $result[] = $attribute;
             }
         }

@@ -1,10 +1,10 @@
-<?php
+<?php declare(strict_types=1);
 
 namespace lav45\behaviors\tests\models;
 
+use lav45\behaviors\PushBehavior;
 use yii\db\ActiveRecord;
 use yii\helpers\ArrayHelper;
-use lav45\behaviors\PushBehavior;
 
 /**
  * Class UserPhone
@@ -12,8 +12,8 @@ use lav45\behaviors\PushBehavior;
  *
  * @property int $id
  * @property int $user_id
- * @property int $type
- * @property int $phone
+ * @property string $type
+ * @property string $phone
  *
  * @property ApiUser $apiUser
  * @property User $user
@@ -21,9 +21,9 @@ use lav45\behaviors\PushBehavior;
 class UserPhone extends ActiveRecord
 {
     /**
-     * @return array
+     * @return array<string, int>
      */
-    public function transactions()
+    public function transactions(): array
     {
         return [
             self::SCENARIO_DEFAULT => self::OP_ALL,
@@ -31,9 +31,9 @@ class UserPhone extends ActiveRecord
     }
 
     /**
-     * @return array
+     * @return array<int|string, array<string, mixed>>
      */
-    public function behaviors()
+    public function behaviors(): array
     {
         return [
             [
@@ -47,25 +47,18 @@ class UserPhone extends ActiveRecord
                         'field' => 'phones',
                         'value' => 'apiPhones',
                     ],
-                ]
-            ]
+                ],
+            ],
         ];
     }
 
-    /**
-     * @param ApiUser $model
-     */
-    public function deleteRelation(ApiUser $model)
+    public function deleteRelation(ApiUser $model): void
     {
         $model->phones = $this->getApiPhones(true);
         $model->save(false);
     }
 
-    /**
-     * @param bool $excludingSelf
-     * @return string
-     */
-    public function getApiPhones($excludingSelf = false)
+    public function getApiPhones(bool $excludingSelf = false): string
     {
         $query = self::find()
             ->select(['id', 'phone', 'type'])
@@ -82,7 +75,7 @@ class UserPhone extends ActiveRecord
             $phones = ArrayHelper::map($phones, 'id', 'phone', 'type');
         }
 
-        return json_encode($phones);
+        return \json_encode($phones, \JSON_THROW_ON_ERROR);
     }
 
     /**

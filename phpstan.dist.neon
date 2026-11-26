@@ -1,0 +1,20 @@
+includes:
+    - vendor/mspirkov/yii2-phpstan/extension.neon
+
+parameters:
+    level: 10
+    paths:
+        - src
+        - tests
+    bootstrapFiles:
+        - vendor/yiisoft/yii2/Yii.php
+    mspirkovYii2:
+        enableAllRules: false
+        enableValidationRules: true
+        yiiAppTypes:
+            -
+                paths:
+                    - src
+                    - tests
+                type: yii\console\Application
+                nullable: false

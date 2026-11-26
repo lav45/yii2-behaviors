@@ -1,47 +1,39 @@
-<?php
+<?php declare(strict_types=1);
 
 namespace lav45\behaviors\traits;
 
 trait SerializeTrait
 {
     /**
-     * @var \Closure|array|string|bool method that will be used to encode data
+     * @var \Closure|(callable&array)|callable-string|false|null method that will be used to encode data
      * If you set the value to false, no action will be taken
      */
-    public $encode;
+    public \Closure|array|string|false|null $encode = null;
     /**
-     * @var \Closure|array|string|bool method that will be used to decode data
+     * @var \Closure|(callable&array)|callable-string|false|null method that will be used to decode data
      * If you set the value to false, no action will be taken
      */
-    public $decode;
+    public \Closure|array|string|false|null $decode = null;
 
-    /**
-     * @param array $value
-     * @return string|array
-     */
-    protected function encode($value)
+    protected function encodeData(mixed $value): mixed
     {
         if (false === $this->encode) {
             return $value;
         }
         if (null === $this->encode) {
-            return json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            return \json_encode($value, \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE);
         }
-        return call_user_func($this->encode, $value);
+        return ($this->encode)($value);
     }
 
-    /**
-     * @param string $value
-     * @return mixed
-     */
-    protected function decode($value)
+    protected function decodeData(mixed $value): mixed
     {
         if (false === $this->decode) {
             return $value;
         }
         if (null === $this->decode) {
-            return json_decode($value, true);
+            return \is_string($value) ? \json_decode($value, true, flags: \JSON_THROW_ON_ERROR) : $value;
         }
-        return call_user_func($this->decode, $value);
+        return ($this->decode)($value);
     }
 }

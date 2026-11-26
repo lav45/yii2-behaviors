@@ -1,4 +1,4 @@
-<?php
+<?php declare(strict_types=1);
 
 namespace lav45\behaviors\tests\models;
 
@@ -6,38 +6,38 @@ use yii\base\Model;
 
 class TargetModel extends Model
 {
-    const ACTION_AFTER_INSERT = 'insert';
-    const ACTION_AFTER_UPDATE = 'update';
-    const ACTION_BEFORE_DELETE = 'beforeDelete';
-    const ACTION_AFTER_DELETE = 'afterDelete';
+    public const ACTION_AFTER_INSERT = 'insert';
+    public const ACTION_AFTER_UPDATE = 'update';
+    public const ACTION_BEFORE_DELETE = 'beforeDelete';
+    public const ACTION_AFTER_DELETE = 'afterDelete';
 
-    /** @var array */
-    public static $lastAction = [];
-    /** @var array */
-    public static $lastAttributes = [];
+    /** @var list<string> */
+    public static array $lastAction = [];
+    /** @var array<string, mixed> */
+    public static array $lastAttributes = [];
     /** @var int */
     public $id;
     /** @var string */
     public $login;
 
-    public function insert()
+    public function insert(): void
     {
         static::$lastAction[] = self::ACTION_AFTER_INSERT;
         static::$lastAttributes = $this->attributes;
     }
 
-    public function update()
+    public function update(): void
     {
         static::$lastAction[] = self::ACTION_AFTER_UPDATE;
         static::$lastAttributes = $this->attributes;
     }
 
-    public function beforeDelete()
+    public function beforeDelete(): void
     {
         static::$lastAction[] = self::ACTION_BEFORE_DELETE;
     }
 
-    public function afterDelete()
+    public function afterDelete(): void
     {
         static::$lastAction[] = self::ACTION_AFTER_DELETE;
         static::$lastAttributes = $this->attributes;

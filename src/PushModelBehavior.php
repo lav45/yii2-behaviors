@@ -1,21 +1,19 @@
-<?php
+<?php declare(strict_types=1);
 
 namespace lav45\behaviors;
 
-use Yii;
+use lav45\behaviors\traits\WatchAttributesTrait;
 use yii\base\Behavior;
+use yii\base\Event;
+use yii\base\InvalidConfigException;
 use yii\db\ActiveRecord;
 use yii\db\AfterSaveEvent;
-use yii\base\InvalidConfigException;
-use lav45\behaviors\traits\WatchAttributesTrait;
+use yii\db\BaseActiveRecord;
 
 /**
  * Class PushModelBehavior
  * @package lav45\behaviors
- * @property-write string|array|callable|null $triggerAfterInsert
- * @property-write string|array|callable|null $triggerAfterUpdate
- * @property-write string|array|callable|null $triggerBeforeDelete
- * @property-write string|array|callable|null $triggerAfterDelete
+ * @property BaseActiveRecord $owner
  */
 class PushModelBehavior extends Behavior
 {
@@ -23,85 +21,37 @@ class PushModelBehavior extends Behavior
 
     /**
      * Class namespace or custom function that will return the desired object
-     * @var string|array|callable
+     * @var class-string|array{class?: class-string, __class?: class-string, ...}|\Closure
      */
-    public $targetClass;
+    public string|array|\Closure $targetClass;
     /**
-     * @var array [
+     * @var array<string, string|\Closure|(callable&array)|false|null> [
      *      ActiveRecord::EVENT_AFTER_INSERT => 'method_save',
-     *      ActiveRecord::EVENT_AFTER_UPDATE => function($model, AfterSaveEvent $event) { },
+     *      ActiveRecord::EVENT_AFTER_UPDATE => function($model) { },
      *      ActiveRecord::EVENT_AFTER_DELETE => [$this, 'triggerAfterDelete'],
      * ]
      */
-    public $events = [
+    public array $events = [
         ActiveRecord::EVENT_AFTER_INSERT => 'insert',
         ActiveRecord::EVENT_AFTER_UPDATE => 'update',
         ActiveRecord::EVENT_AFTER_DELETE => 'delete',
     ];
 
     /**
-     * The method that will be called from the target model on the event [[ActiveRecord::EVENT_AFTER_INSERT]]
-     * @param $data string|array|callable|null
-     * @deprecated will be removed in the 0.7 version
-     */
-    public function setTriggerAfterInsert($data)
-    {
-        $this->events[ActiveRecord::EVENT_AFTER_INSERT] = $data;
-    }
-
-    /**
-     * The method that will be called from the target model on the event [[ActiveRecord::EVENT_AFTER_UPDATE]]
-     * @param $data string|array|callable|null
-     * @deprecated will be removed in the 0.7 version
-     */
-    public function setTriggerAfterUpdate($data)
-    {
-        $this->events[ActiveRecord::EVENT_AFTER_UPDATE] = $data;
-    }
-
-    /**
-     * The method that will be called from the target model on the event [[ActiveRecord::EVENT_BEFORE_DELETE]]
-     * by default, nothing happens
-     * @param $data string|array|callable|null
-     * @deprecated will be removed in the 0.7 version
-     */
-    public function setTriggerBeforeDelete($data)
-    {
-        $this->events[ActiveRecord::EVENT_BEFORE_DELETE] = $data;
-    }
-
-    /**
-     * The method that will be called from the target model on the event [[ActiveRecord::EVENT_AFTER_DELETE]]
-     * @param $data string|array|callable|null
-     * @deprecated will be removed in the 0.7 version
-     */
-    public function setTriggerAfterDelete($data)
-    {
-        $this->events[ActiveRecord::EVENT_AFTER_DELETE] = $data;
-    }
-
-    /**
      * @inheritdoc
+     * @return array<string, string>
      */
-    public function events()
+    public function events(): array
     {
-        $events = array_filter($this->events);
-        if (empty($events)) {
-            return [];
-        }
-
-        $events = array_keys($events);
-        $values = array_fill(0, count($events), 'runTrigger');
-        $events = array_combine($events, $values);
-
-        return $events;
+        $events = \array_filter($this->events);
+        $names = \array_keys($events);
+        return \array_fill_keys($names, 'runTrigger');
     }
 
     /**
-     * @param \yii\base\Event $event
      * @throws InvalidConfigException
      */
-    public function runTrigger($event)
+    public function runTrigger(Event $event): void
     {
         if ($event instanceof AfterSaveEvent) {
             $attributes = $this->getChangedAttributes($event->changedAttributes);
@@ -109,22 +59,24 @@ class PushModelBehavior extends Behavior
             $attributes = $this->attributes;
         }
         if ($attributes) {
-            $model = Yii::createObject($this->targetClass);
+            /** @var object $model */
+            $model = \Yii::createObject($this->targetClass);
             $this->updateModel($model, $attributes);
-            $this->trigger($model, $this->events[$event->name]);
+            /** @var string|\Closure|(callable&array) $trigger */
+            $trigger = $this->events[$event->name];
+            $this->trigger($model, $trigger);
         }
     }
 
     /**
-     * @param object $model
-     * @param string|array|\Closure $triggerFunc
+     * @param string|\Closure|(callable&array) $triggerFunc
      */
-    private function trigger($model, $triggerFunc)
+    private function trigger(object $model, string|array|\Closure $triggerFunc): void
     {
-        if (is_string($triggerFunc)) {
-            call_user_func([$model, $triggerFunc]);
+        if (\is_string($triggerFunc)) {
+            $model->{$triggerFunc}();
         } else {
-            call_user_func($triggerFunc, $model);
+            $triggerFunc($model);
         }
     }
 }

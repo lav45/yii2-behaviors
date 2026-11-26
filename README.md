@@ -1,9 +1,12 @@
 # yii2-behaviors
 
-[![Latest Stable Version](https://poser.pugx.org/lav45/yii2-behaviors/v/stable)](https://packagist.org/packages/lav45/yii2-behaviors)
+[![Latest Stable
+Version](https://poser.pugx.org/lav45/yii2-behaviors/v/stable)](https://packagist.org/packages/lav45/yii2-behaviors)
 [![License](https://poser.pugx.org/lav45/yii2-behaviors/license)](https://packagist.org/packages/lav45/yii2-behaviors)
-[![Total Downloads](https://poser.pugx.org/lav45/yii2-behaviors/downloads)](https://packagist.org/packages/lav45/yii2-behaviors)
-[![Build Status](https://github.com/lav45/yii2-behaviors/workflows/build/badge.svg)](https://github.com/lav45/yii2-behaviors/actions)
+[![Total
+Downloads](https://poser.pugx.org/lav45/yii2-behaviors/downloads)](https://packagist.org/packages/lav45/yii2-behaviors)
+[![Build
+Status](https://github.com/lav45/yii2-behaviors/workflows/build/badge.svg)](https://github.com/lav45/yii2-behaviors/actions)
 
 This is a set of small Yii2 behaviors extensions.
 
@@ -35,12 +38,28 @@ in ```require``` section in `composer.json` file.
 - [CorrectDateBehavior](docs/CorrectDateBehavior.md)
 
 
-# Testing
+## Development
 
+### Build docker image
+
+```shell
+./build.sh             # with the docker cache
+./build.sh --no-cache  # without the cache: after a failed build or to pick up fresh base image packages
 ```
-~$ docker build --pull --build-arg UID=$(id -u) --build-arg GID=$(id -g) --rm -t php8-cli .
-~$ ./container composer update --prefer-dist
-~$ ./container vendor/bin/phpunit
+
+### Install require dependency
+
+```shell
+./composer update --prefer-dist
+```
+
+## Tests
+
+```shell
+./composer phpunit
+./composer coverage # Generate coverage report in ./coverage/
+./composer phpstan
+./composer cs:fix
 ```
 
 ## License

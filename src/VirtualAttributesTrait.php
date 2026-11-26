@@ -1,4 +1,4 @@
-<?php
+<?php declare(strict_types=1);
 
 namespace lav45\behaviors;
 
@@ -12,11 +12,9 @@ use lav45\behaviors\contracts\AttributeInterface;
 trait VirtualAttributesTrait
 {
     /**
-     * @param string $name
-     * @param string|null $type the interface class
-     * @return \yii\base\Behavior|AttributeInterface|boolean
+     * @param class-string|null $type the interface class
      */
-    public function hasVirtualAttribute($name, $type = null)
+    public function hasVirtualAttribute(string $name, string|null $type = null): AttributeInterface|false
     {
         foreach ($this->getBehaviors() as $behavior) {
             if ($type && $behavior instanceof $type === false) {
@@ -39,12 +37,13 @@ trait VirtualAttributesTrait
      * @param string $name the attribute name
      * @return mixed the attribute value. `null` if the attribute is not set or does not exist.
      */
-    public function getAttribute($name)
+    public function getAttribute($name): mixed
     {
         if ($this->hasAttribute($name)) {
             return parent::getAttribute($name);
         }
-        if ($behavior = $this->hasVirtualAttribute($name)) {
+        $behavior = $this->hasVirtualAttribute($name);
+        if ($behavior !== false) {
             return $behavior->getAttribute($name);
         }
         return null;
@@ -58,13 +57,13 @@ trait VirtualAttributesTrait
      * @return mixed the old attribute value. `null` if the attribute is not loaded before
      * or does not exist.
      */
-    public function getOldAttribute($name)
+    public function getOldAttribute($name): mixed
     {
         if ($this->hasAttribute($name)) {
             return parent::getOldAttribute($name);
         }
-        /** @var AttributeChangeInterface $behavior */
-        if ($behavior = $this->hasVirtualAttribute($name, AttributeChangeInterface::class)) {
+        $behavior = $this->hasVirtualAttribute($name, AttributeChangeInterface::class);
+        if ($behavior instanceof AttributeChangeInterface) {
             return $behavior->getOldAttribute($name);
         }
         return null;
@@ -75,16 +74,15 @@ trait VirtualAttributesTrait
      * @param string $name the attribute name
      * @param mixed $value the old attribute value.
      */
-    public function setOldAttribute($name, $value)
+    public function setOldAttribute($name, $value): void
     {
         if ($this->hasAttribute($name)) {
             parent::setOldAttribute($name, $value);
         }
-        /** @var AttributeChangeInterface $behavior */
-        if ($behavior = $this->hasVirtualAttribute($name, AttributeChangeInterface::class)) {
-            return $behavior->setOldAttribute($name, $value);
+        $behavior = $this->hasVirtualAttribute($name, AttributeChangeInterface::class);
+        if ($behavior instanceof AttributeChangeInterface) {
+            $behavior->setOldAttribute($name, $value);
         }
-        return null;
     }
 
     /**
@@ -94,13 +92,13 @@ trait VirtualAttributesTrait
      * identical values using `===`, defaults to `true`. Otherwise `==` is used for comparison.
      * @return bool whether the attribute has been changed
      */
-    public function isAttributeChanged($name, $identical = true)
+    public function isAttributeChanged($name, $identical = true): bool
     {
         if (parent::isAttributeChanged($name, $identical)) {
             return true;
         }
-        /** @var AttributeChangeInterface $behavior */
-        if ($behavior = $this->hasVirtualAttribute($name, AttributeChangeInterface::class)) {
+        $behavior = $this->hasVirtualAttribute($name, AttributeChangeInterface::class);
+        if ($behavior instanceof AttributeChangeInterface) {
             return $behavior->isAttributeChanged($name, $identical);
         }
         return false;

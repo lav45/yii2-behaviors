@@ -1,12 +1,12 @@
-<?php
+<?php declare(strict_types=1);
 
 namespace lav45\behaviors\tests\models;
 
+use lav45\behaviors\SerializeBehavior;
+use lav45\behaviors\SerializeProxyBehavior;
+use lav45\behaviors\VirtualAttributesTrait;
 use yii\behaviors\AttributeBehavior;
 use yii\db\ActiveRecord;
-use lav45\behaviors\VirtualAttributesTrait;
-use lav45\behaviors\SerializeProxyBehavior;
-use lav45\behaviors\SerializeBehavior;
 
 /**
  * Class News
@@ -21,14 +21,14 @@ use lav45\behaviors\SerializeBehavior;
  * Virtual attributes
  * ---------------------------
  * @property string $description
- * @property array $meta
+ * @property array<string, mixed> $meta
  * @property string $meta_keywords
- * @property bool $is_active
+ * @property bool|int|null $is_active
  * @property int $defaultValue
  * @property int $defaultFunc
  *
- * @property array $tags
- * @property array $options
+ * @property list<string>|null $tags
+ * @property array<string, string>|null $options
  */
 class News extends ActiveRecord
 {
@@ -49,17 +49,17 @@ class News extends ActiveRecord
                     'meta_keywords',
                     'is_active' => true,
                     'defaultValue' => 1,
-                    'defaultFunc' => function() {
+                    'defaultFunc' => function () {
                         return $this->id;
-                    }
-                ]
+                    },
+                ],
             ],
             'serializeProxy' => [
                 'class' => SerializeProxyBehavior::class,
                 'attributes' => [
                     'tags' => '_tags',
                     'options' => '_options',
-                ]
+                ],
             ],
             [
                 'class' => AttributeBehavior::class,
@@ -69,8 +69,8 @@ class News extends ActiveRecord
                 ],
                 'value' => function () {
                     return $this->meta['keywords'];
-                }
-            ]
+                },
+            ],
         ];
     }
 }

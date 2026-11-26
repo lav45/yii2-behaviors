@@ -1,4 +1,4 @@
-<?php
+<?php declare(strict_types=1);
 
 namespace lav45\behaviors\tests\models;
 
@@ -14,12 +14,10 @@ use yii\db\ActiveRecord;
  * @property int $createdAt
  * @property int $updatedAt
  * @property int $lastLogin
- * @property int $birthday
+ * @property int|null $birthday
  * @property string $phones
  * @property string $email
- * @property int $company_id
- * @property string $company_name
+ * @property int|null $company_id
+ * @property string|null $company_name
  */
-class ApiUser extends ActiveRecord
-{
-}
+class ApiUser extends ActiveRecord {}

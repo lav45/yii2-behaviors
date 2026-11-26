@@ -1,4 +1,4 @@
-<?php
+<?php declare(strict_types=1);
 
 namespace lav45\behaviors\contracts;
 
@@ -8,21 +8,9 @@ namespace lav45\behaviors\contracts;
  */
 interface AttributeInterface
 {
-    /**
-     * @param string $name
-     * @return bool
-     */
-    public function hasAttribute($name);
+    public function hasAttribute(string $name): bool;
 
-    /**
-     * @param string $name
-     * @return mixed
-     */
-    public function getAttribute($name);
+    public function getAttribute(string $name): mixed;
 
-    /**
-     * @param string $name
-     * @param mixed $value
-     */
-    public function setAttribute($name, $value);
+    public function setAttribute(string $name, mixed $value): void;
 }

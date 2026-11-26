@@ -1,11 +1,14 @@
-<?php
+<?php declare(strict_types=1);
 
 namespace lav45\behaviors;
 
 use lav45\behaviors\traits\WatchAttributesTrait;
 use yii\base\Behavior;
+use yii\base\Event;
 use yii\base\InvalidConfigException;
 use yii\base\ModelEvent;
+use yii\db\ActiveQuery;
+use yii\db\ActiveRecord;
 use yii\db\ActiveRecordInterface;
 use yii\db\AfterSaveEvent;
 use yii\db\BaseActiveRecord;
@@ -68,52 +71,53 @@ class PushBehavior extends Behavior
     use WatchAttributesTrait;
 
     /**
-     * @var bool|\Closure
+     * @var bool|\Closure|(callable&array)|callable-string
      * Can be passed to \Closure for enable or disable Behavior
      * function (\yii\base\Event $event) {
      *      return true;
      * }
      */
-    public $enable = true;
+    public bool|\Closure|array|string $enable = true;
     /**
      * @var string target relation name
      */
-    public $relation;
+    public string $relation;
     /**
-     * @var bool|\Closure whether to create related models
+     * @var bool|\Closure|(callable&array)|callable-string whether to create related models
      * Can be passed to \Closure, then the user can instantiate the associated model
      * function (ActiveRecord $model) {
      *     $model->save();
      * }
      */
-    public $updateRelation = true;
+    public bool|\Closure|array|string $updateRelation = true;
     /**
-     * @var bool update relation models after insert owner model
+     * @var bool|null update relation models after insert owner model
      * default value [[createRelation]] !== false
      */
-    public $updateRelationAfterInsert;
+    public bool|null $updateRelationAfterInsert = null;
     /**
-     * @var bool|\Closure whether to delete related models
+     * @var bool|\Closure|(callable&array)|callable-string whether to delete related models
      * Can be passed to \Closure then the user will be able to decide how to unlink the link to the linked model
      * function (ActiveRecord $model) {
      *      // performed necessary actions related model
      *      $model->delete();
      * }
      */
-    public $deleteRelation = true;
+    public bool|\Closure|array|string $deleteRelation = true;
     /**
-     * @var bool|\Closure whether to create related models
+     * @var bool|\Closure|(callable&array)|callable-string whether to create related models
      * Can be passed to \Closure, then the user can instantiate the associated model
      * function () {
      *      return new Group(); // ActiveRecord extension
      * }
      */
-    public $createRelation = true;
+    public bool|\Closure|array|string $createRelation = true;
 
     /**
      * @inheritdoc
+     * @return array<string, string>
      */
-    public function events()
+    public function events(): array
     {
         $events = [];
 
@@ -136,9 +140,8 @@ class PushBehavior extends Behavior
 
     /**
      * Insert related model
-     * @param AfterSaveEvent $event
      */
-    final public function afterInsert(AfterSaveEvent $event)
+    final public function afterInsert(AfterSaveEvent $event): void
     {
         if (false === $this->updateRelationAfterInsert || $this->isEnable($event) === false) {
             return;
@@ -151,8 +154,11 @@ class PushBehavior extends Behavior
                 }
                 if (true === $this->createRelation) {
                     $model = $this->createRelationModel();
-                } elseif (is_callable($this->createRelation)) {
-                    $model = call_user_func($this->createRelation);
+                } else {
+                    $model = ($this->createRelation)();
+                }
+                if ($model instanceof ActiveRecordInterface === false) {
+                    throw new InvalidConfigException('createRelation must return an instance of ' . ActiveRecordInterface::class);
                 }
             }
             $this->updateModel($model, $this->attributes);
@@ -166,9 +172,8 @@ class PushBehavior extends Behavior
 
     /**
      * Update fields in related model
-     * @param AfterSaveEvent $event
      */
-    final public function afterUpdate(AfterSaveEvent $event)
+    final public function afterUpdate(AfterSaveEvent $event): void
     {
         if ($this->isEnable($event) === false) {
             return;
@@ -179,19 +184,18 @@ class PushBehavior extends Behavior
                 $this->updateModel($model, $changedAttributes);
                 if (true === $this->updateRelation) {
                     $model->save(false);
-                } elseif (is_callable($this->updateRelation)) {
-                    call_user_func($this->updateRelation, $model);
+                } elseif (false !== $this->updateRelation) {
+                    ($this->updateRelation)($model);
                 }
             }
         }
     }
 
     /**
-     * @param ModelEvent $event
      * @throws \Exception
      * @throws \Throwable
      */
-    final public function beforeDelete(ModelEvent $event)
+    final public function beforeDelete(ModelEvent $event): void
     {
         if ($this->isEnable($event) === false) {
             return;
@@ -200,27 +204,28 @@ class PushBehavior extends Behavior
         foreach ($this->getRelationIterator(true) as $model) {
             if (true === $this->deleteRelation) {
                 $model->delete();
-            } elseif (is_callable($this->deleteRelation)) {
-                call_user_func($this->deleteRelation, $model);
+            } elseif (false !== $this->deleteRelation) {
+                ($this->deleteRelation)($model);
             }
         }
     }
 
-    /**
-     * @return ActiveRecordInterface
-     */
-    protected function createRelationModel()
+    protected function createRelationModel(): ActiveRecordInterface
     {
-        $class = $this->owner->getRelation($this->relation)->modelClass;
-        return new $class;
+        /** @var ActiveQuery<ActiveRecord> $relation */
+        $relation = $this->owner->getRelation($this->relation);
+        $class = $relation->modelClass;
+        /** @var ActiveRecordInterface */
+        return new $class();
     }
 
     /**
-     * @param bool $skip_empty
-     * @return \Generator|ActiveRecordInterface[]
+     * @return ($skipEmpty is true ? \Generator<int, ActiveRecordInterface> : \Generator<int, ActiveRecordInterface|null>)
+     * @throws InvalidConfigException
      */
-    private function getRelationIterator($skip_empty = false)
+    private function getRelationIterator(bool $skipEmpty = false): \Generator
     {
+        /** @var ActiveQuery<ActiveRecord>|null $relation */
         $relation = $this->owner->getRelation($this->relation);
 
         if ($relation === null) {
@@ -228,12 +233,14 @@ class PushBehavior extends Behavior
         }
 
         if (true === $relation->multiple) {
+            /** @var ActiveRecordInterface $item */
             foreach ($relation->each() as $item) {
                 yield $item;
             }
         } else {
+            /** @var ActiveRecordInterface|null $item */
             $item = $relation->one();
-            if (true === $skip_empty) {
+            if (true === $skipEmpty) {
                 if ($item) {
                     yield $item;
                 }
@@ -243,15 +250,11 @@ class PushBehavior extends Behavior
         }
     }
 
-    /**
-     * @param $event
-     * @return bool
-     */
-    protected function isEnable($event)
+    protected function isEnable(Event $event): bool
     {
-        if (is_bool($this->enable)) {
+        if (\is_bool($this->enable)) {
             return $this->enable;
         }
-        return (bool)call_user_func($this->enable, $event);
+        return (bool)($this->enable)($event);
     }
 }

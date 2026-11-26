@@ -1,4 +1,4 @@
-<?php
+<?php declare(strict_types=1);
 
 namespace lav45\behaviors\tests\units;
 
@@ -8,7 +8,10 @@ use yii\db\AfterSaveEvent;
 
 class SerializeBehaviorTest extends TestCase
 {
-    protected function getDefaultData()
+    /**
+     * @return array{description: string, meta: array{description: string, keywords: string}, is_active: bool, defaultFunc: int}
+     */
+    protected function getDefaultData(): array
     {
         return [
             'description' => 'description',
@@ -17,11 +20,11 @@ class SerializeBehaviorTest extends TestCase
                 'keywords' => 'meta key words',
             ],
             'is_active' => true,
-            'defaultFunc' => 3
+            'defaultFunc' => 3,
         ];
     }
 
-    public function testCreate()
+    public function testCreate(): void
     {
         $data = $this->getDefaultData();
         $model = new News($data);
@@ -41,12 +44,12 @@ class SerializeBehaviorTest extends TestCase
 
         $_data = $data;
         $_data['meta_keywords'] = $data['meta']['keywords'];
-        $_data = json_encode($_data, 320);
+        $_data = \json_encode($_data, 320);
 
         $this->assertEquals($model->_data, $_data);
     }
 
-    public function testUpdate()
+    public function testUpdate(): void
     {
         $data = $this->getDefaultData();
         $model = new News($data);
@@ -75,7 +78,7 @@ class SerializeBehaviorTest extends TestCase
         $this->assertFalse($model->isAttributeChanged('not_fount_attribute'));
     }
 
-    public function testUpdateChangedAttributes()
+    public function testUpdateChangedAttributes(): void
     {
         $data = $this->getDefaultData();
         $model = new News($data);
@@ -108,7 +111,7 @@ class SerializeBehaviorTest extends TestCase
         $model->save(false);
     }
 
-    public function testGetDefaultValue()
+    public function testGetDefaultValue(): void
     {
         $model = new News();
 
@@ -133,7 +136,25 @@ class SerializeBehaviorTest extends TestCase
         $this->assertEquals($model->_data, '{"meta_keywords":null,"is_active":null}');
     }
 
-    public function testIsset()
+    public function testOldAttributeStaysNullWhenSavedAsNull(): void
+    {
+        $model = new News();
+        $model->is_active = null;
+        $this->assertTrue($model->save(false));
+
+        $this->assertNull($model->getOldAttribute('is_active'));
+
+        $model->is_active = true;
+        $this->assertTrue($model->isAttributeChanged('is_active'));
+        $this->assertNull($model->getOldAttribute('is_active'));
+
+        $model = News::findOne($model->id);
+        $this->assertNotNull($model);
+        $this->assertNull($model->is_active);
+        $this->assertNull($model->getOldAttribute('is_active'));
+    }
+
+    public function testIsset(): void
     {
         $model = new News();
 
@@ -142,7 +163,7 @@ class SerializeBehaviorTest extends TestCase
         $this->assertFalse(isset($model->defaultValue));
     }
 
-    public function testDoableSetStorageAttribute()
+    public function testDoableSetStorageAttribute(): void
     {
         $data = $this->getDefaultData();
         $model = new News($data);
