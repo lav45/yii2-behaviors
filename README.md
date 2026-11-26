@@ -17,17 +17,8 @@ The preferred way to install this extension through [composer](http://getcompose
 You can set the console
 
 ```
-~$ composer require lav45/yii2-behaviors --prefer-dist
+~$ composer require lav45/yii2-behaviors
 ```
-
-or add
-
-```
-"lav45/yii2-behaviors": "0.6.*"
-```
-
-in ```require``` section in `composer.json` file.
-
 
 ## Contents
 
@@ -36,7 +27,6 @@ in ```require``` section in `composer.json` file.
 - [PushBehavior](docs/PushBehavior.md)
 - [PushModelBehavior](docs/PushModelBehavior.md)
 - [CorrectDateBehavior](docs/CorrectDateBehavior.md)
-
 
 ## Development
 
