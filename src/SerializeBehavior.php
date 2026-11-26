@@ -37,6 +37,7 @@ class SerializeBehavior extends AttributeBehavior implements AttributeChangeInte
     {
         return [
             BaseActiveRecord::EVENT_AFTER_FIND => 'loadData',
+            BaseActiveRecord::EVENT_AFTER_REFRESH => 'reloadData',
             BaseActiveRecord::EVENT_BEFORE_INSERT => 'beforeSave',
             BaseActiveRecord::EVENT_BEFORE_UPDATE => 'beforeSave',
         ];

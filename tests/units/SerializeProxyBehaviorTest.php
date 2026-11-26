@@ -102,4 +102,23 @@ class SerializeProxyBehaviorTest extends TestCase
 
         $company->delete();
     }
+
+    public function testRefreshRereadsProxyData(): void
+    {
+        $model = new News();
+        $model->tags = ['saved'];
+        $this->assertTrue($model->save(false));
+
+        $other = News::findOne($model->id);
+        $this->assertNotNull($other);
+        $other->tags = ['changed in database'];
+        $this->assertTrue($other->save(false));
+
+        $model->tags = ['not saved'];
+        $this->assertTrue($model->refresh());
+
+        $this->assertSame(['changed in database'], $model->tags);
+        $this->assertSame(['changed in database'], $model->getOldAttribute('tags'));
+        $this->assertFalse($model->isAttributeChanged('tags'));
+    }
 }

@@ -178,6 +178,25 @@ class SerializeBehaviorTest extends TestCase
         $company->delete();
     }
 
+    public function testRefreshRereadsSerializedData(): void
+    {
+        $model = new News();
+        $model->description = 'saved';
+        $this->assertTrue($model->save(false));
+
+        $other = News::findOne($model->id);
+        $this->assertNotNull($other);
+        $other->description = 'changed in database';
+        $this->assertTrue($other->save(false));
+
+        $model->description = 'not saved';
+        $this->assertTrue($model->refresh());
+
+        $this->assertSame('changed in database', $model->description);
+        $this->assertSame('changed in database', $model->getOldAttribute('description'));
+        $this->assertFalse($model->isAttributeChanged('description'));
+    }
+
     public function testIsset(): void
     {
         $model = new News();

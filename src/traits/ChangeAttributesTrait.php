@@ -46,6 +46,12 @@ trait ChangeAttributesTrait
         $this->oldData[$name] = $value;
     }
 
+    public function reloadData(): void
+    {
+        $this->isDataLoaded = false;
+        $this->loadData();
+    }
+
     public function loadData(): void
     {
         if ($this->isDataLoaded) {

@@ -5,13 +5,13 @@ namespace lav45\behaviors;
 use lav45\behaviors\contracts\AttributeChangeInterface;
 use lav45\behaviors\traits\ChangeAttributesTrait;
 use lav45\behaviors\traits\SerializeTrait;
-use yii\db\ActiveRecord;
+use yii\db\BaseActiveRecord;
 
 /**
  * Class SerializeProxyBehavior
  * @package lav45\behaviors
  *
- * @property ActiveRecord $owner
+ * @property BaseActiveRecord $owner
  */
 class SerializeProxyBehavior extends AttributeBehavior implements AttributeChangeInterface
 {
@@ -31,9 +31,10 @@ class SerializeProxyBehavior extends AttributeBehavior implements AttributeChang
     public function events(): array
     {
         return [
-            ActiveRecord::EVENT_AFTER_FIND => 'loadData',
-            ActiveRecord::EVENT_BEFORE_INSERT => 'saveData',
-            ActiveRecord::EVENT_BEFORE_UPDATE => 'saveData',
+            BaseActiveRecord::EVENT_AFTER_FIND => 'loadData',
+            BaseActiveRecord::EVENT_AFTER_REFRESH => 'reloadData',
+            BaseActiveRecord::EVENT_BEFORE_INSERT => 'saveData',
+            BaseActiveRecord::EVENT_BEFORE_UPDATE => 'saveData',
         ];
     }
 
