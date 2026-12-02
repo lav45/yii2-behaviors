@@ -31,7 +31,7 @@ class SerializeProxyBehavior extends AttributeBehavior implements AttributeChang
     public function events(): array
     {
         return [
-            BaseActiveRecord::EVENT_AFTER_FIND => 'loadData',
+            BaseActiveRecord::EVENT_AFTER_FIND => 'reloadData',
             BaseActiveRecord::EVENT_AFTER_REFRESH => 'reloadData',
             BaseActiveRecord::EVENT_BEFORE_INSERT => 'saveData',
             BaseActiveRecord::EVENT_BEFORE_UPDATE => 'saveData',

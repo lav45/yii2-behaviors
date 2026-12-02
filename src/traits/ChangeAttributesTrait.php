@@ -48,8 +48,8 @@ trait ChangeAttributesTrait
 
     public function reloadData(): void
     {
-        $this->isDataLoaded = false;
-        $this->loadData();
+        $this->isDataLoaded = true;
+        $this->readData();
     }
 
     public function loadData(): void

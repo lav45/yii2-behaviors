@@ -197,6 +197,21 @@ class SerializeBehaviorTest extends TestCase
         $this->assertFalse($model->isAttributeChanged('description'));
     }
 
+    public function testAfterFindOnNewModelReadsSerializedData(): void
+    {
+        $model = new News();
+        $model->description = 'stored';
+        $this->assertTrue($model->save(false));
+
+        $copy = new News();
+        $copy->setAttributes($model->getAttributes(), false);
+        $copy->trigger(News::EVENT_AFTER_FIND);
+
+        $this->assertSame('stored', $copy->description);
+        $this->assertSame('stored', $copy->getOldAttribute('description'));
+        $this->assertFalse($copy->isAttributeChanged('description'));
+    }
+
     public function testIsset(): void
     {
         $model = new News();

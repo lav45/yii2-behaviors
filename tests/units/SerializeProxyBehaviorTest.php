@@ -80,6 +80,21 @@ class SerializeProxyBehaviorTest extends TestCase
         $this->assertEquals($model->options, null);
     }
 
+    public function testAfterFindOnNewModelReadsProxyData(): void
+    {
+        $model = new News();
+        $model->tags = ['stored'];
+        $this->assertTrue($model->save(false));
+
+        $copy = new News();
+        $copy->setAttributes($model->getAttributes(), false);
+        $copy->trigger(News::EVENT_AFTER_FIND);
+
+        $this->assertSame(['stored'], $copy->tags);
+        $this->assertSame(['stored'], $copy->getOldAttribute('tags'));
+        $this->assertFalse($copy->isAttributeChanged('tags'));
+    }
+
     public function testEagerLoadedRelationUsesProxyForeignKey(): void
     {
         $company = new Company();
