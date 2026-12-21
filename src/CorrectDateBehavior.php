@@ -53,7 +53,9 @@ class CorrectDateBehavior extends AttributeBehavior
     {
         $value = $this->owner->{$this->attributes[$name]};
         if (\is_numeric($value)) {
-            return $this->getFormatter()->format($value, $this->format);
+            /** @var string $result */
+            $result = $this->getFormatter()->format($value, $this->format);
+            return $result;
         }
         return null;
     }
